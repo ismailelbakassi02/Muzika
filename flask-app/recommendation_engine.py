@@ -49,6 +49,11 @@ class MusicRecommender:
         print("Preparing features for recommendation...")
         
         # Convert to Pandas for faster similarity calculations
+        # Cast columns to double first to handle any string values
+        from pyspark.sql.types import DoubleType
+        for col_name in self.feature_columns:
+            self.df = self.df.withColumn(col_name, self.df[col_name].cast(DoubleType()))
+            
         self.df_pandas = self.df.select(
             'track_id', 'track_name', 'artists', 'album_name',
             'duration_ms', 'popularity', *self.feature_columns

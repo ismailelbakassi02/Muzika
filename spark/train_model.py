@@ -53,10 +53,20 @@ def main():
         'acousticness', 'instrumentalness', 'liveness', 'valence', 'tempo'
     ]
     
-    # Remove rows with null values in feature columns
-    df_clean = df.dropna(subset=feature_columns)
+    # Cast columns to double first (this may introduce nulls for non-numeric values)
+    from pyspark.sql.types import DoubleType
+    df_casted = df
+    for col_name in feature_columns:
+        df_casted = df_casted.withColumn(col_name, df_casted[col_name].cast(DoubleType()))
+    
+    # Remove rows with null values in feature columns (including those created by casting)
+    df_clean = df_casted.dropna(subset=feature_columns)
+        
     print(f"Cleaned dataset: {df_clean.count()} songs")
-    print(f"Removed {df.count() - df_clean.count()} songs with missing values")
+    print(f"Removed {df.count() - df_clean.count()} songs with missing values or invalid formats")
+    
+    # Print schema to verify
+    df_clean.printSchema()
     
     # Create feature vector
     assembler = VectorAssembler(
